@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}{% endblock %} – Stratégies F1</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <nav>
+    <a class="marque" href="{{ url_for('public.accueil') }}">Stratégies F1</a>
+    <a href="{{ url_for('public.accueil') }}">Courses</a>
+    <a href="{{ url_for('public.comparaison') }}">Comparaison</a>
+    <a href="{{ url_for('public.statistiques') }}">Statistiques</a>
+    <span class="espace"></span>
+    {% if g.utilisateur %}
+      {% if g.utilisateur.role == 'admin' %}<a href="{{ url_for('admin.tableau') }}">Administration</a>{% endif %}
+      <form method="post" action="{{ url_for('connexion.deconnecter') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="lien">Se déconnecter</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('connexion.connecter') }}">Se connecter</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  {% for categorie, message in get_flashed_messages(with_categories=true) %}
+    <p class="message {{ categorie }}" role="status">{{ message }}</p>
+  {% endfor %}
+  {% block contenu %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

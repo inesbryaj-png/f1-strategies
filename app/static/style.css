@@ -1,0 +1,62 @@
+/* Couleurs utilisées dans tout le site */
+:root {
+  --fond: #f6f7f9; --carte: #ffffff; --texte: #191919; --discret: #5c6066; --trait: #dfe2e6;
+  --accent: #1757ac; --danger: #b3261e;
+  /* Pneus : couleurs proches de celles de la F1, toujours accompagnées d'une lettre */
+  --tendre: #c9302c; --medium: #f2a600; --dur: #6b7280; --inter: #008a17; --pluie: #257de0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+a { color: var(--accent); }
+header { background: #15181d; }
+nav { max-width: 1000px; margin: auto; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+nav a, .lien { color: #e8eaed; text-decoration: none; }
+nav a:hover, .lien:hover { text-decoration: underline; }
+nav form { margin: 0; }
+.marque { font-weight: 700; color: #fff; }
+.espace { flex: 1; }
+.lien { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+main { max-width: 1000px; margin: auto; padding: 24px 20px 60px; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 1.2rem; margin: 36px 0 8px; }
+.discret, small { color: var(--discret); font-size: .9rem; }
+.note { background: #eaf1fb; border-radius: 6px; padding: 10px 14px; }
+.message { border-radius: 6px; padding: 10px 14px; }
+.succes { background: #e3f4e6; } .erreur { background: #fbe6e4; }
+
+.tableau { overflow-x: auto; background: var(--carte); border: 1px solid var(--trait); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--trait); }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-size: .85rem; color: var(--discret); font-weight: 600; }
+.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+/* Relais de pneus */
+.relais th:first-child, .relais td:first-child { width: 70px; }
+.relais td { padding-block: 4px; }
+.piste { display: flex; min-width: 420px; }
+.segment { height: 22px; font-size: .75rem; line-height: 22px; text-align: center; color: #fff;
+           white-space: nowrap; overflow: hidden; border-right: 2px solid var(--carte); border-radius: 3px; }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.pastille { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; }
+.pneu-soft { background: var(--tendre); } .pneu-medium { background: var(--medium); color: #191919; }
+.pneu-hard { background: var(--dur); } .pneu-intermediate { background: var(--inter); } .pneu-wet { background: var(--pluie); }
+
+.graphique { position: relative; height: 320px; background: var(--carte); border: 1px solid var(--trait); border-radius: 6px; padding: 12px; }
+.graphique.haut { height: 380px; }
+details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); margin-bottom: 8px; }
+
+/* Formulaires */
+label { display: block; font-weight: 600; }
+input, select { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: inherit; font-weight: 400;
+                border: 1px solid #a9aeb5; border-radius: 6px; background: #fff; }
+label small { font-weight: 400; }
+.fiche { max-width: 460px; display: grid; gap: 16px; }
+.case { display: flex; gap: 8px; align-items: center; font-weight: 400; } .case input { width: auto; margin: 0; }
+.filtres { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 16px 0; }
+.filtres label { flex: 0 1 240px; }
+main button, .bouton { display: inline-block; background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+                       padding: 9px 16px; font: inherit; text-decoration: none; cursor: pointer; }
+main button.danger { background: var(--danger); } a.danger { color: var(--danger); }
+:focus-visible { outline: 3px solid #6aabf1; outline-offset: 2px; }

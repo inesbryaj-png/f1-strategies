@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titre %}Comparaison{% endblock %}
+{% block contenu %}
+<h1>Comparer deux pilotes</h1>
+{% if not course %}<p>Aucune course pour l'instant.</p>{% else %}
+<form class="filtres" method="get">
+  {# Changer de course recharge la page : la liste des pilotes n'est pas la même. #}
+  <label>Course
+    <select name="course" onchange="this.form.p1.disabled = this.form.p2.disabled = true; this.form.submit()">
+      {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if c.id == course.id }}>{{ c.nom }} {{ c.annee }}</option>{% endfor %}
+    </select></label>
+  {% for champ in ['p1', 'p2'] %}
+  <label>Pilote {{ loop.index }}
+    <select name="{{ champ }}">
+      {% set choisi = choisis[loop.index0] %}
+      {% for p in pilotes %}<option value="{{ p.id }}" {{ 'selected' if choisi and p.id == choisi.id }}>{{ p.prenom }} {{ p.nom }}</option>{% endfor %}
+    </select></label>
+  {% endfor %}
+  <button>Comparer</button>
+</form>
+{% if message %}<p class="message erreur">{{ message }}</p>
+{% elif not tours %}<p>Aucun tour enregistré pour ces pilotes.</p>
+{% else %}
+<h2>Temps au tour</h2>
+<p class="discret">Les pics viennent des arrêts aux stands ou des neutralisations de la course. Une ligne coupée indique un temps inconnu.</p>
+<div class="graphique"><canvas id="graphique-temps" role="img" aria-label="Temps au tour des deux pilotes"></canvas></div>
+<h2>Écart à chaque tour</h2>
+<p class="discret">Temps de {{ choisis[0].code }} moins temps de {{ choisis[1].code }}. Sous zéro, {{ choisis[0].code }} est plus rapide sur ce tour.
+  La couleur de la barre est celle du plus rapide : bleu pour {{ choisis[0].code }}, orange pour {{ choisis[1].code }}.</p>
+<div class="graphique"><canvas id="graphique-ecart" role="img" aria-label="Écart entre les deux pilotes à chaque tour"></canvas></div>
+<details><summary>Voir les valeurs</summary>
+<div class="tableau"><table>
+  <thead><tr><th class="nombre">Tour</th><th class="nombre">{{ choisis[0].code }}</th><th class="nombre">{{ choisis[1].code }}</th><th class="nombre">Écart</th></tr></thead>
+  <tbody>{% for t in tours %}<tr><td class="nombre">{{ t.numero }}</td><td class="nombre">{{ t.temps1_ms|temps }}</td><td class="nombre">{{ t.temps2_ms|temps }}</td><td class="nombre">{{ t.ecart_ms|ecart }}</td></tr>{% endfor %}</tbody>
+</table></div></details>
+{% endif %}{% endif %}
+{% endblock %}
+{% block scripts %}{% if tours %}
+<script id="donnees" type="application/json">{{ {'tours': tours, 'codes': [choisis[0].code, choisis[1].code]}|tojson }}</script>
+<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='graphiques.js') }}"></script>
+<script>graphiquesComparaison();</script>
+{% endif %}{% endblock %}

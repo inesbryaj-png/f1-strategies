@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titre %}Statistiques{% endblock %}
+{% block contenu %}
+<h1>Statistiques</h1>
+{% if not course %}<p>Aucune course pour l'instant.</p>{% else %}
+<form class="filtres" method="get">
+  <label>Course
+    <select name="course" onchange="this.form.submit()">
+      {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if c.id == course.id }}>{{ c.nom }} {{ c.annee }}</option>{% endfor %}
+    </select></label>
+  <noscript><button>Afficher</button></noscript>
+</form>
+<p class="discret">Les moyennes sont calculées course par course, car les circuits sont trop différents pour être mélangés.</p>
+
+<h2>Durée moyenne des arrêts par écurie</h2>
+{% include "note_arrets.html" %}
+{% if arrets %}
+<p class="discret">Non comptés : {{ exclus.trop_longs }} passage(s) de plus de 60 secondes (drapeau rouge ou problème long)
+  et {{ exclus.inconnus }} de durée inconnue.</p>
+<div class="graphique haut"><canvas id="graphique-arrets" role="img" aria-label="Durée moyenne des arrêts par écurie"></canvas></div>
+<details><summary>Voir les valeurs</summary>
+<div class="tableau"><table>
+  <thead><tr><th>Écurie</th><th class="nombre">Arrêts comptés</th><th class="nombre">Durée moyenne</th></tr></thead>
+  <tbody>{% for a in arrets %}<tr><td>{{ a.ecurie }}</td><td class="nombre">{{ a.nb_arrets }}</td><td class="nombre">{{ a.duree_moyenne_ms|secondes }}</td></tr>{% endfor %}</tbody>
+</table></div></details>
+{% else %}<p>Aucun arrêt à analyser.</p>{% endif %}
+
+<h2>Temps au tour selon l'âge du pneu</h2>
+<p class="note"><strong>À lire avec prudence.</strong> La voiture s'allège en brûlant son carburant et devient plus rapide
+au fil de la course, ce qui cache une partie de l'usure des pneus. L'âge est compté depuis le début du relais :
+un pneu déjà utilisé en qualifications paraît plus neuf qu'il ne l'est.</p>
+{% if pneus %}
+<p class="discret">Tours fiables seulement. Un âge atteint par peu de pilotes donne une moyenne fragile : le nombre de tours s'affiche au survol.</p>
+<div class="graphique"><canvas id="graphique-pneus" role="img" aria-label="Temps moyen selon l'âge du pneu"></canvas></div>
+<details><summary>Voir les valeurs</summary>
+<div class="tableau"><table>
+  <thead><tr><th>Pneu</th><th class="nombre">Âge (tours)</th><th class="nombre">Tours comptés</th><th class="nombre">Temps moyen</th></tr></thead>
+  <tbody>{% for p in pneus %}<tr><td>{{ p.pneu|pneu }}</td><td class="nombre">{{ p.age_pneu }}</td><td class="nombre">{{ p.nb_tours }}</td><td class="nombre">{{ p.temps_moyen_ms|temps }}</td></tr>{% endfor %}</tbody>
+</table></div></details>
+{% else %}<p>Aucun tour fiable à analyser.</p>{% endif %}
+
+<h2>Places gagnées ou perdues</h2>
+{% if places %}
+<div class="tableau"><table>
+  <thead><tr><th>Pilote</th><th>Écurie</th><th class="nombre">Départ</th><th class="nombre">Arrivée</th><th class="nombre">Places</th></tr></thead>
+  <tbody>{% for p in places %}<tr><td>{{ p.prenom }} {{ p.nom }}</td><td>{{ p.ecurie }}</td>
+    <td class="nombre">{{ p.position_depart|ou_tiret }}</td><td class="nombre">{{ p.position_arrivee|ou_tiret }}</td>
+    <td class="nombre"><strong>{{ p.places_gagnees|places }}</strong></td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="discret">Un tiret indique un pilote non classé ou une place de départ inconnue.</p>
+{% else %}<p>Aucun résultat à analyser.</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if course %}
+{% set noms = namespace(d={}) %}{% for p in pneus %}{% set _ = noms.d.update({p.pneu: p.pneu|pneu}) %}{% endfor %}
+<script id="donnees" type="application/json">{{ {'arrets': arrets, 'pneus': pneus, 'noms': noms.d}|tojson }}</script>
+<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='graphiques.js') }}"></script>
+<script>graphiquesStatistiques();</script>
+{% endif %}{% endblock %}

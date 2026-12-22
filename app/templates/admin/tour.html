@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titre %}Tour {{ tour.numero }}{% endblock %}
+{% block contenu %}
+<h1>Tour {{ tour.numero }} de {{ tour.prenom }} {{ tour.nom }}</h1>
+<p class="discret">{{ tour.course }} {{ tour.annee }}</p>
+<form class="fiche" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Temps <input name="temps" value="{{ saisie.temps }}" placeholder="1:37.284">
+    <small>Laisse vide si le temps est inconnu.</small></label>
+  <label>Position <input type="number" name="position" min="1" max="30" value="{{ saisie.position if saisie.position is not none }}"></label>
+  <label class="case"><input type="checkbox" name="fiable" {{ 'checked' if saisie.fiable }}> Tour fiable (compté dans les statistiques)</label>
+  <button>Enregistrer</button>
+  <a href="{{ url_for('admin.tours', course_id=tour.course_id, participation=participation_id) }}">Annuler</a>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titre %}Supprimer une course{% endblock %}
+{% block contenu %}
+<h1>Supprimer « {{ course.nom }} {{ course.annee }} » ?</h1>
+<p>Cette action supprime aussi {{ total.participations }} participations et {{ total.tours }} tours,
+   avec leurs relais et leurs arrêts. Elle est définitive.</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="danger">Supprimer la course</button> <a href="{{ url_for('admin.tableau') }}">Annuler</a>
+</form>
+{% endblock %}

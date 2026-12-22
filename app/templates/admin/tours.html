@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titre %}Corriger un tour{% endblock %}
+{% block contenu %}
+<h1>Corriger un tour</h1>
+<p class="discret">{{ course.nom }} {{ course.annee }}</p>
+{% if not pilotes %}<p>Cette course n'a pas encore de données.</p>{% else %}
+<form class="filtres" method="get">
+  <label>Pilote
+    <select name="participation" onchange="this.form.submit()">
+      {% for p in pilotes %}<option value="{{ p.id }}" {{ 'selected' if p.id == choix }}>{{ p.prenom }} {{ p.nom }}</option>{% endfor %}
+    </select></label>
+  <noscript><button>Afficher</button></noscript>
+</form>
+<div class="tableau"><table>
+  <thead><tr><th class="nombre">Tour</th><th class="nombre">Temps</th><th class="nombre">Position</th><th>Fiable</th><th></th></tr></thead>
+  <tbody>{% for t in tours %}<tr><td class="nombre">{{ t.numero }}</td><td class="nombre">{{ t.temps_ms|temps }}</td>
+    <td class="nombre">{{ t.position|ou_tiret }}</td><td>{{ 'Oui' if t.fiable else 'Non' }}</td>
+    <td><a href="{{ url_for('admin.corriger_tour', participation_id=choix, numero=t.numero) }}">Corriger</a></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

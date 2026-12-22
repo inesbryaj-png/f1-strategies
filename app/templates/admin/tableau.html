@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titre %}Administration{% endblock %}
+{% block contenu %}
+<h1>Administration</h1>
+<p><a class="bouton" href="{{ url_for('admin.formulaire_course') }}">Ajouter une course</a>
+   <a class="bouton" href="{{ url_for('admin.importer') }}">Importer des CSV</a></p>
+<div class="tableau"><table>
+  <thead><tr><th>Date</th><th>Course</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for c in courses %}
+    <tr>
+      <td>{{ c.date_course|jour }}</td>
+      <td>{{ c.nom }} {{ c.annee }}</td>
+      <td class="actions">
+        <a href="{{ url_for('admin.formulaire_course', course_id=c.id) }}">Modifier</a>
+        <a href="{{ url_for('admin.tours', course_id=c.id) }}">Corriger un tour</a>
+        <a class="danger" href="{{ url_for('admin.supprimer_course', course_id=c.id) }}">Supprimer</a>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="3">Aucune course.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

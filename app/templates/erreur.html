@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<h1>{{ titre }}</h1>
+<p>{{ message }}</p>
+<p><a href="{{ url_for('public.accueil') }}">Retour aux courses</a></p>
+{% endblock %}

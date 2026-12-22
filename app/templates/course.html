@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titre %}{{ course.nom }} {{ course.annee }}{% endblock %}
+{% block contenu %}
+<h1>{{ course.nom }} {{ course.annee }}</h1>
+<p class="discret">{{ course.date_course|jour }} · {{ course.circuit }}, {{ course.ville }}, {{ course.pays }} ·
+  {{ course.nb_tours }} tours{% if course.longueur_km %} de {{ course.longueur_km }} km{% endif %}</p>
+{% if not resultats %}
+<p>Les données de cette course n'ont pas encore été importées.</p>
+{% else %}
+<p><a href="{{ url_for('public.comparaison', course=course.id) }}">Comparer deux pilotes</a> ·
+   <a href="{{ url_for('public.statistiques', course=course.id) }}">Voir les statistiques</a></p>
+
+<h2>Relais de pneus</h2>
+<p class="legende">
+  {% for p in pneus %}<span><i class="pastille pneu-{{ p|lower }}"></i>{{ p|pneu }} ({{ (p|pneu)[0] }})</span>{% endfor %}
+</p>
+<div class="tableau"><table class="relais">
+  <thead><tr><th>Pilote</th><th>Du tour 1 au tour {{ course.nb_tours }}</th></tr></thead>
+  <tbody>
+  {% for r in resultats %}
+    <tr>
+      <td title="{{ r.prenom }} {{ r.nom }}">{{ r.code }}</td>
+      <td><div class="piste">
+        {% for s in r.relais %}
+          {% set largeur = 100 * (s.tour_fin - s.tour_debut + 1) / course.nb_tours %}
+          <span class="segment pneu-{{ s.pneu|lower }}" style="width: {{ largeur }}%"
+                title="{{ s.pneu|pneu }} : tours {{ s.tour_debut }} à {{ s.tour_fin }}">
+            {%- if largeur > 4 %}{{ (s.pneu|pneu)[0] }} {{ s.tour_fin - s.tour_debut + 1 }}{% endif -%}
+          </span>
+        {% endfor %}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="discret">Le chiffre indique le nombre de tours du relais.</p>
+
+<h2>Résultats</h2>
+<div class="tableau"><table>
+  <thead><tr><th class="nombre">Arrivée</th><th>Pilote</th><th>Écurie</th><th class="nombre">Départ</th><th>Statut</th></tr></thead>
+  <tbody>
+  {% for r in resultats %}
+    <tr>
+      <td class="nombre">{{ r.position_arrivee if r.position_arrivee is not none else 'Non classé' }}</td>
+      <td>{{ r.prenom }} {{ r.nom }}</td>
+      <td>{{ r.ecurie }}</td>
+      <td class="nombre">{{ r.position_depart if r.position_depart is not none else 'Non connu' }}</td>
+      <td>{{ r.statut|statut }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h2>Arrêts aux stands</h2>
+{% include "note_arrets.html" %}
+{% if arrets %}
+<div class="tableau"><table>
+  <thead><tr><th class="nombre">Tour</th><th>Pilote</th><th>Écurie</th><th class="nombre">Durée</th></tr></thead>
+  <tbody>
+  {% for a in arrets %}
+    <tr>
+      <td class="nombre">{{ a.numero_tour }}</td>
+      <td>{{ a.prenom }} {{ a.nom }}</td>
+      <td>{{ a.ecurie }}</td>
+      <td class="nombre">{% if a.duree_ms is none %}Inconnue{% else %}{{ a.duree_ms|secondes }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p>Aucun arrêt enregistré.</p>{% endif %}
+{% endif %}
+{% endblock %}

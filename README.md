@@ -1,0 +1,150 @@
+# Stratégies F1
+
+Application web d'analyse des stratégies de course en Formule 1 : temps au tour, pneus et arrêts aux stands.
+Projet du module « Fondamentaux des Bases de Données ».
+
+- **Visiteur** : consulte les courses, compare deux pilotes et lit les statistiques, sans compte.
+- **Admin** : ajoute, modifie, importe et supprime des courses, et corrige un tour.
+
+Techniques : Python 3.10+, Flask, MySQL 8, mysql-connector-python, Jinja, Chart.js. Le SQL est écrit à la main, sans ORM.
+
+## Installation
+
+Il faut Python 3.10 ou plus et MySQL 8 démarré. Les commandes sont pour PowerShell, dans le dossier du projet.
+Sous Windows, place le projet dans un dossier au chemin court (par exemple `C:\projets\f1`) : un chemin trop long
+peut faire échouer l'installation des paquets.
+
+1. Installer les paquets :
+
+   ```powershell
+   py -m venv .venv
+   .venv\Scripts\python -m pip install -r requirements.txt
+   ```
+
+2. Créer le fichier `.env` :
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Dans `.env`, remplace `DB_PASSWORD` par un mot de passe de ton choix (celui du compte MySQL de l'application,
+   pas celui de `root`), et `SECRET_KEY` par le résultat de cette commande :
+
+   ```powershell
+   .venv\Scripts\python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+3. Créer les bases (le script demande le mot de passe `root` de MySQL et ne l'enregistre pas) :
+
+   ```powershell
+   .venv\Scripts\python scripts\installer_base.py
+   ```
+
+4. Importer les trois courses, sans internet :
+
+   ```powershell
+   .venv\Scripts\python scripts\importer_csv.py
+   ```
+
+5. Créer le premier admin :
+
+   ```powershell
+   .venv\Scripts\python scripts\creer_admin.py
+   ```
+
+## Lancement
+
+```powershell
+.venv\Scripts\python -m flask --app app run
+```
+
+Puis ouvrir http://127.0.0.1:5000.
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+Les tests utilisent seulement la base `f1_strategie_test`, avec de petites courses fictives.
+
+## Structure
+
+```
+sql/            01 tables, 02 vues, 03 procédure, 04 triggers, 05 index, 06 droits
+scripts/        installer_base, exporter_fastf1, importer_csv, creer_admin
+data/           données nettoyées en CSV, un dossier par course (année_manche)
+app/
+  bd.py           connexion à MySQL et requêtes paramétrées
+  importation.py  import d'une course dans une transaction
+  public.py       accueil, course, comparaison, statistiques
+  connexion.py    connexion et déconnexion
+  admin.py        administration
+  formats.py      affichage des temps, écarts et pneus en français
+  templates/, static/
+tests/          test_base (SQL), test_import (transaction), test_web (pages et sécurité)
+```
+
+## MCD
+
+`PARTICIPATION` est une association entre course, pilote et écurie. L'écurie y est placée car un pilote peut
+changer d'équipe. `TOUR`, `RELAIS` et `ARRET_STAND` sont des entités faibles, identifiées par leur participation.
+
+```mermaid
+erDiagram
+    SAISON ||--o{ COURSE : comprend
+    CIRCUIT ||--o{ COURSE : accueille
+    COURSE ||--o{ PARTICIPATION : concerne
+    PILOTE ||--o{ PARTICIPATION : effectue
+    ECURIE ||--o{ PARTICIPATION : engage
+    PARTICIPATION ||--o{ TOUR : contient
+    PARTICIPATION ||--o{ RELAIS : "se découpe en"
+    PARTICIPATION ||--o{ ARRET_STAND : comporte
+    UTILISATEUR {
+        string email UK
+        enum role
+    }
+```
+
+## Notions du cours
+
+| Notion | Où |
+|---|---|
+| Clés primaires, dont clés composées | `sql/01_tables.sql` (`tour`, `relais`, `arret_stand`) |
+| Clés étrangères et `ON DELETE CASCADE` | `sql/01_tables.sql` ; utilisé par `supprimer_course` dans `app/admin.py` |
+| `UNIQUE`, `CHECK`, `NOT NULL`, `ENUM` | `sql/01_tables.sql` |
+| Vues, jointures, `GROUP BY`, agrégats | `sql/02_vues.sql` ; lues par `statistiques` dans `app/public.py` |
+| Procédure stockée, sous-requête, `LEFT JOIN` | `sql/03_procedures.sql` ; appelée par `comparaison` dans `app/public.py` |
+| Triggers `BEFORE INSERT` et `BEFORE UPDATE`, `SIGNAL` | `sql/04_triggers.sql` |
+| Index et `EXPLAIN` | `sql/05_index.sql` |
+| `CREATE USER`, `GRANT`, moindre privilège | `sql/06_droits.sql` |
+| Transaction, `COMMIT`, `ROLLBACK` | `importer_course` dans `app/importation.py` |
+| `INSERT ... ON DUPLICATE KEY UPDATE`, `COALESCE` | `enregistrer_participation` dans `app/importation.py` |
+| Requêtes paramétrées (contre l'injection SQL) | `app/bd.py`, utilisé partout |
+| `NULL` pour une valeur inconnue | `scripts/exporter_fastf1.py`, `app/importation.py` |
+
+## Données et limites
+
+**Sources.** Depuis octobre 2026, la Formule 1 exige un compte pour ses données de chronométrage, donc FastF1 ne
+peut plus télécharger les tours sans compte. Les tours viennent d'un export public fait avec FastF1 :
+[ttasalti/f1-2024-race-visualisation](https://github.com/ttasalti/f1-2024-race-visualisation), commit `be683c0`.
+La grille, le classement et le statut viennent de FastF1, via l'API Jolpica.
+
+**Licence.** Ce dépôt n'indique aucune licence. Il faut l'accord de son auteur avant de publier ces données.
+
+**Refaire les CSV** (facultatif, avec internet) : placer `2024_01_all.csv`, `2024_04_all.csv` et `2024_05_all.csv`
+dans `sources_fastf1/`, puis lancer `.venv\Scripts\python scripts\exporter_fastf1.py 1 4 5`.
+
+**Vérifications.** Les temps de 3 pilotes par course (445 tours) sont identiques à ceux de Jolpica, et la grille et
+le classement sont conformes pour les 60 participations.
+
+**À savoir pour lire les chiffres :**
+
+- La durée d'un arrêt est le temps passé dans la voie des stands, pas le temps immobile. Un passage sans changement
+  de pneus, par exemple pour une pénalité, compte aussi.
+- Les durées de plus de 60 secondes sont exclues des moyennes. Cela vise le drapeau rouge (Japon), mais écarte aussi
+  un vrai arrêt très long : 75 s pour Bottas à Bahreïn.
+- L'âge du pneu est compté depuis le début du relais. Un pneu déjà utilisé avant la course paraît plus neuf.
+- La voiture s'allège en carburant, ce qui cache une partie de l'usure des pneus.
+- La longueur des circuits et le pays des écuries sont `NULL`, car les sources ne les donnent pas.
+- Réimporter une course remplace ses données, y compris les tours corrigés à la main.

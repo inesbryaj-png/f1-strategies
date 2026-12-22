@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titre %}Importer des CSV{% endblock %}
+{% block contenu %}
+<h1>Importer une course</h1>
+<p class="note">Si la course existe déjà (même année et même manche), <strong>ses données sont remplacées</strong>,
+y compris les tours corrigés à la main. En cas d'erreur, rien n'est enregistré.</p>
+<form class="fiche" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for nom, cols in colonnes.items() %}
+  <label>{{ nom }}.csv <input type="file" name="{{ nom }}" accept=".csv" required>
+    <small>Colonnes : {{ cols|join(', ') }}</small></label>
+  {% endfor %}
+  <button>Importer</button> <a href="{{ url_for('admin.tableau') }}">Annuler</a>
+</form>
+{% endblock %}

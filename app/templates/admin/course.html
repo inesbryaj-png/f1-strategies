@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% set titre = "Modifier la course" if course_id else "Ajouter une course" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<h1>{{ titre }}</h1>
+{% if not circuits %}<p class="note">Aucun circuit en base. Importe d'abord une course en CSV : son circuit sera créé.</p>{% endif %}
+<form class="fiche" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nom <input name="nom" maxlength="100" value="{{ course.nom if course }}" required></label>
+  <label>Circuit
+    <select name="circuit_id" required>
+      {% for c in circuits %}<option value="{{ c.id }}" {{ 'selected' if course and c.id|string == course.circuit_id|string }}>{{ c.nom }}, {{ c.pays }}</option>{% endfor %}
+    </select></label>
+  <label>Année <input type="number" name="annee" min="1950" max="2100" value="{{ course.annee if course }}" required></label>
+  <label>Manche <input type="number" name="manche" min="1" max="30" value="{{ course.manche if course }}" required></label>
+  <label>Date <input type="date" name="date_course" value="{{ course.date_course if course }}" required></label>
+  <label>Nombre de tours <input type="number" name="nb_tours" min="1" max="200" value="{{ course.nb_tours if course }}" required></label>
+  <button>Enregistrer</button> <a href="{{ url_for('admin.tableau') }}">Annuler</a>
+</form>
+{% endblock %}
