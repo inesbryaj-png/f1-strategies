@@ -14,6 +14,7 @@ RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
 from app.bd import lire_une, ouvrir_connexion  # noqa: E402
+from app.controles import controler  # noqa: E402
 from app.importation import COLONNES, ErreurImport, importer_course  # noqa: E402
 
 
@@ -34,6 +35,10 @@ def main():
             total = lire_une(cnx, "SELECT COUNT(*) AS n FROM tour t JOIN participation p "
                                   "ON p.id = t.participation_id WHERE p.course_id = %s", (course_id,))
             print(f"{dossier.name} : importée, {total['n']} tours")
+            for controle in controler(cnx, course_id, "avertissement"):
+                for anomalie in controle["anomalies"]:
+                    print(f"  avertissement : {controle['titre']} : "
+                          f"{anomalie['code'] or 'course'}, {anomalie['detail']}")
         except (ErreurImport, OSError) as erreur:
             echecs += 1
             print(f"{dossier.name} : annulée (rollback). {erreur}")

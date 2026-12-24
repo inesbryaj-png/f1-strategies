@@ -3,7 +3,8 @@
 {% block contenu %}
 <h1>Importer une course</h1>
 <p class="note">Si la course existe déjà (même année et même manche), <strong>ses données sont remplacées</strong>,
-y compris les tours corrigés à la main. En cas d'erreur, rien n'est enregistré.</p>
+y compris les tours corrigés à la main. Les données sont contrôlées avant d'être validées :
+en cas d'erreur, rien n'est enregistré.</p>
 <form class="fiche" method="post" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% for nom, cols in colonnes.items() %}

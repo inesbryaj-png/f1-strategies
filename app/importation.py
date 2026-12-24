@@ -10,6 +10,7 @@ from datetime import date
 import mysql.connector
 
 from app.bd import executer, lire_une
+from app.controles import controler
 
 COLONNES = {
     "course": ["annee", "manche", "nom", "date_course", "nb_tours",
@@ -120,6 +121,16 @@ def inserer_lignes(cnx, sql, lignes):
         curseur.close()
 
 
+def verifier_import(cnx, course_id):
+    """Lance les contrôles de gravité « erreur ». Une seule anomalie annule l'import."""
+    for controle in controler(cnx, course_id, "erreur"):
+        if controle["anomalies"]:
+            exemple = controle["anomalies"][0]
+            pilote = f"{exemple['code']}, " if exemple["code"] else ""
+            raise ErreurImport(f"Contrôle « {controle['titre']} » : {pilote}{exemple['detail']} "
+                               f"(anomalies trouvées : {len(controle['anomalies'])}).")
+
+
 def importer_course(cnx, fichiers):
     """Importe une course. fichiers : {"course": octets, "tours": octets, ...}
 
@@ -158,6 +169,8 @@ def importer_course(cnx, fichiers):
             cnx, "INSERT INTO arret_stand (participation_id, numero_tour, duree_ms) VALUES (%s, %s, %s)",
             [(participation(l, "arrets"),) + v for l, v in
              zip(donnees["arrets"], valeurs("arrets", ["numero_tour", "duree_ms"]))])
+        # Avant le COMMIT : notre connexion voit déjà les nouvelles lignes, les autres non.
+        verifier_import(cnx, course_id)
         cnx.commit()
         return course_id
     except mysql.connector.Error as erreur:
