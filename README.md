@@ -4,7 +4,7 @@ Application web d'analyse des stratégies de course en Formule 1 : temps au tour
 Projet du module « Fondamentaux des Bases de Données ».
 
 - **Visiteur** : consulte les courses, compare deux pilotes et lit les statistiques, sans compte.
-- **Admin** : ajoute, modifie, importe et supprime des courses, et corrige un tour.
+- **Admin** : ajoute, modifie, importe et supprime des courses, gère les circuits, corrige un tour et contrôle les données.
 
 Techniques : Python 3.10+, Flask, MySQL 8, mysql-connector-python, Jinja, Chart.js. Le SQL est écrit à la main, sans ORM.
 
@@ -72,18 +72,36 @@ Les tests utilisent seulement la base `f1_strategie_test`, avec de petites cours
 
 ```
 sql/            01 tables, 02 vues, 03 procédure, 04 triggers, 05 index, 06 droits
+  controles/      requêtes de contrôle des données importées
 scripts/        installer_base, exporter_fastf1, importer_csv, creer_admin
 data/           données nettoyées en CSV, un dossier par course (année_manche)
 app/
   bd.py           connexion à MySQL et requêtes paramétrées
   importation.py  import d'une course dans une transaction
+  controles.py    exécute les requêtes de contrôle
   public.py       accueil, course, comparaison, statistiques
   connexion.py    connexion et déconnexion
   admin.py        administration
   formats.py      affichage des temps, écarts et pneus en français
   templates/, static/
-tests/          test_base (SQL), test_import (transaction), test_web (pages et sécurité)
+tests/          test_base (SQL), test_import (transaction), test_controles, test_web (pages et sécurité)
 ```
+
+## Import et contrôle des données
+
+Une course est importée dans **une seule transaction** (`importer_course` dans `app/importation.py`) :
+
+1. les CSV sont lus et leurs colonnes vérifiées ;
+2. les lignes sont insérées, sans être validées ;
+3. les 8 contrôles bloquants cherchent des anomalies que les contraintes ne peuvent pas voir, car elles portent sur
+   plusieurs lignes : tours manquants, place en double, relais qui se chevauchent, etc. ;
+4. si tout est correct, `COMMIT`. Sinon, `ROLLBACK` : la base reste comme avant l'import.
+
+Le contrôle se fait avant le `COMMIT` : la connexion de l'import voit déjà ses propres lignes, alors que les autres
+connexions voient encore les anciennes données.
+
+4 autres contrôles donnent un simple avertissement, affiché après l'import et dans Administration > Contrôler.
+Pour en ajouter un, il suffit d'écrire la requête dans `sql/controles/controles.sql`, avec son titre au-dessus.
 
 ## MCD
 
@@ -120,6 +138,7 @@ erDiagram
 | `CREATE USER`, `GRANT`, moindre privilège | `sql/06_droits.sql` |
 | Transaction, `COMMIT`, `ROLLBACK` | `importer_course` dans `app/importation.py` |
 | `INSERT ... ON DUPLICATE KEY UPDATE`, `COALESCE` | `enregistrer_participation` dans `app/importation.py` |
+| Requêtes de contrôle : `HAVING`, `NOT EXISTS`, `UNION ALL`, fonctions de fenêtre `LAG` et `AVG ... OVER` | `sql/controles/controles.sql` ; exécutées par `app/controles.py` |
 | Requêtes paramétrées (contre l'injection SQL) | `app/bd.py`, utilisé partout |
 | `NULL` pour une valeur inconnue | `scripts/exporter_fastf1.py`, `app/importation.py` |
 
@@ -146,5 +165,8 @@ le classement sont conformes pour les 60 participations.
   un vrai arrêt très long : 75 s pour Bottas à Bahreïn.
 - L'âge du pneu est compté depuis le début du relais. Un pneu déjà utilisé avant la course paraît plus neuf.
 - La voiture s'allège en carburant, ce qui cache une partie de l'usure des pneus.
-- La longueur des circuits et le pays des écuries sont `NULL`, car les sources ne les donnent pas.
+- La longueur des circuits et le pays des écuries sont `NULL`, car les sources ne les donnent pas. Un admin peut
+  saisir la longueur d'un circuit ; un nouvel import ne l'efface pas.
+- Au Japon, FastF1 marque comme fiables 6 tours de la relance après le drapeau rouge (tour 3, de 129 à 149 s). Ils
+  augmentent la moyenne des pneus jeunes. Le contrôle « Tour fiable au temps suspect » les signale.
 - Réimporter une course remplace ses données, y compris les tours corrigés à la main.

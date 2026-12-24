@@ -89,6 +89,21 @@ def fichiers_csv(connexion):
     supprimer_courses_1950(connexion)
 
 
+@pytest.fixture
+def circuit_a_renommer(connexion):
+    """L'application ne peut pas supprimer un circuit : on réutilise toujours le même."""
+    def remettre():
+        connexion.rollback()
+        curseur = connexion.cursor()
+        curseur.execute("UPDATE circuit SET nom = 'Circuit web', longueur_km = NULL "
+                        "WHERE nom LIKE 'Circuit web%' AND ville = 'Ville web'")
+        connexion.commit()
+        curseur.close()
+    remettre()
+    yield {"nom": "Circuit web", "ville": "Ville web", "pays": "Pays web"}
+    remettre()
+
+
 def supprimer_courses_1950(connexion):
     connexion.rollback()
     curseur = connexion.cursor()

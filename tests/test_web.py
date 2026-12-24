@@ -7,7 +7,9 @@ import pytest
 from app.bd import lire_une
 
 PAGES_ADMIN = ["/admin/", "/admin/importer", "/admin/course/ajouter", "/admin/course/1/modifier",
-               "/admin/course/1/supprimer", "/admin/course/1/tours", "/admin/participation/1/tour/1"]
+               "/admin/course/1/supprimer", "/admin/course/1/tours", "/admin/participation/1/tour/1",
+               "/admin/course/1/controles", "/admin/circuits", "/admin/circuit/ajouter",
+               "/admin/circuit/1/modifier"]
 
 
 def envoyer(client, adresse, donnees=None, **options):
@@ -92,6 +94,41 @@ def test_import_refuse_avec_message(admin, connexion, fichiers_csv):
     fichiers_csv["tours"] += b"YY1,99,90000,1,1\n"
     reponse = importer(admin, fichiers_csv)
     assert "rien n&#39;a été enregistré" in reponse.text and trouver_course(connexion) is None
+
+
+def test_page_des_controles(admin, connexion, fichiers_csv):
+    page = importer(admin, fichiers_csv).text   # après l'import, on arrive sur les contrôles
+    assert "Contrôle des données" in page and "2 tours enregistrés sur 3" in page
+    assert page.count("Rien à signaler") == 11
+    assert admin.get("/admin/course/999999/controles").status_code == 404
+
+
+def test_import_annule_par_un_controle(admin, connexion, fichiers_csv):
+    fichiers_csv["relais"] = fichiers_csv["relais"].replace(b"YY1,1,SOFT,1,2", b"YY1,1,SOFT,2,2")
+    reponse = importer(admin, fichiers_csv)
+    assert "Relais qui ne se suivent pas" in reponse.text and trouver_course(connexion) is None
+
+
+def test_ajouter_puis_modifier_un_circuit(admin, connexion, circuit_a_renommer):
+    lecture = "SELECT id, nom, longueur_km FROM circuit WHERE ville = 'Ville web'"
+    if not lire_une(connexion, lecture):
+        assert "Circuit enregistré" in envoyer(admin, "/admin/circuit/ajouter", circuit_a_renommer).text
+    assert "existe déjà" in envoyer(admin, "/admin/circuit/ajouter", circuit_a_renommer).text
+
+    connexion.commit()
+    circuit = lire_une(connexion, lecture)
+    modifier = f"/admin/circuit/{circuit['id']}/modifier"
+    for longueur in ("abc", "0", "-5", "123,4", "5,4321"):
+        page = envoyer(admin, modifier, {**circuit_a_renommer, "longueur_km": longueur}).text
+        assert "Longueur :" in page and "Circuit enregistré" not in page
+    assert "Nom : entre" in envoyer(admin, modifier, {**circuit_a_renommer, "nom": "  "}).text
+
+    champs = {**circuit_a_renommer, "nom": "Circuit web modifié", "longueur_km": "5,412"}
+    page = envoyer(admin, modifier, champs).text
+    assert "Circuit enregistré" in page and "5,412 km" in page
+    connexion.commit()
+    circuit = lire_une(connexion, lecture)
+    assert (circuit["nom"], str(circuit["longueur_km"])) == ("Circuit web modifié", "5.412")
 
 
 def test_ajouter_modifier_supprimer(admin, connexion, fichiers_csv):
