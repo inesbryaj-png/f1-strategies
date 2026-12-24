@@ -1,0 +1,42 @@
+USE f1_entrainement;
+
+DROP TRIGGER IF EXISTS tour_avant_insert;
+DROP TRIGGER IF EXISTS tour_avant_update;
+
+DELIMITER //
+
+CREATE TRIGGER tour_avant_insert BEFORE INSERT ON tour
+FOR EACH ROW
+BEGIN
+    DECLARE v_nb_tours INT;
+
+    SET v_nb_tours = (SELECT c.nb_tours
+                      FROM participation p
+                      JOIN course c ON c.id = p.course_id
+                      WHERE p.id = NEW.participation_id);
+
+    IF NEW.numero < 1 OR NEW.numero > v_nb_tours THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Numéro de tour invalide.';
+    END IF;
+END //
+
+CREATE TRIGGER tour_avant_update BEFORE UPDATE ON tour
+FOR EACH ROW
+BEGIN
+    DECLARE v_nb_tours INT;
+
+    SET v_nb_tours = (SELECT c.nb_tours
+                      FROM participation p
+                      JOIN course c ON c.id = p.course_id
+                      WHERE p.id = NEW.participation_id);
+
+    IF NEW.numero < 1 OR NEW.numero > v_nb_tours THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Numéro de tour invalide.';
+    END IF;
+END //
+
+DELIMITER ;
+
+SHOW TRIGGERS;
