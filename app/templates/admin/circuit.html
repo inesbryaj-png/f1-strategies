@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set titre = "Modifier le circuit" if circuit_id else "Ajouter un circuit" %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<h1>{{ titre }}</h1>
+{% if circuit_id %}<p class="note">L'import reconnaît un circuit à son nom, sa ville et son pays. Si tu les changes,
+réimporter les CSV de la course créera un nouveau circuit.</p>{% endif %}
+<form class="fiche" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nom <input name="nom" maxlength="{{ tailles.nom }}" value="{{ circuit.nom if circuit }}" required></label>
+  <label>Ville <input name="ville" maxlength="{{ tailles.ville }}" value="{{ circuit.ville if circuit }}" required></label>
+  <label>Pays <input name="pays" maxlength="{{ tailles.pays }}" value="{{ circuit.pays if circuit }}" required></label>
+  <label>Longueur en km <input name="longueur_km" inputmode="decimal" placeholder="5,412"
+      value="{{ circuit.longueur_km|string|replace('.', ',') if circuit and circuit.longueur_km is not none }}">
+    <small>Laisse vide si elle est inconnue.</small></label>
+  <button>Enregistrer</button> <a href="{{ url_for('admin.circuits') }}">Annuler</a>
+</form>
+{% endblock %}

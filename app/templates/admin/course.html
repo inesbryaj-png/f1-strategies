@@ -3,7 +3,7 @@
 {% block titre %}{{ titre }}{% endblock %}
 {% block contenu %}
 <h1>{{ titre }}</h1>
-{% if not circuits %}<p class="note">Aucun circuit en base. Importe d'abord une course en CSV : son circuit sera créé.</p>{% endif %}
+<p class="note">Le circuit n'est pas dans la liste ? <a href="{{ url_for('admin.formulaire_circuit') }}">Ajoute-le d'abord</a>.</p>
 <form class="fiche" method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Nom <input name="nom" maxlength="100" value="{{ course.nom if course }}" required></label>

@@ -1,12 +1,14 @@
 """Pages d'administration. Toutes sont protégées côté serveur par verifier_admin."""
 import re
 from datetime import date
+from decimal import Decimal
 
 import mysql.connector
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from app import get_bd
 from app.bd import executer, lire, lire_une
+from app.controles import controler
 from app.formats import temps
 from app.importation import COLONNES, ErreurImport, creer_saison_si_absente, importer_course
 from app.public import lire_course, liste_courses
@@ -14,6 +16,7 @@ from app.public import lire_course, liste_courses
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 DOUBLON = 1062  # code d'erreur MySQL : une contrainte UNIQUE est violée
+TAILLES_CIRCUIT = {"nom": 100, "ville": 100, "pays": 60}  # tailles des colonnes de la table circuit
 
 
 @bp.before_request
@@ -118,6 +121,77 @@ def supprimer_course(course_id):
     return render_template("admin/supprimer.html", course=course, total=total)
 
 
+# --- Circuits --------------------------------------------------------------
+
+@bp.get("/circuits")
+def circuits():
+    lignes = lire(get_bd(), """
+        SELECT ci.id, ci.nom, ci.ville, ci.pays, ci.longueur_km, COUNT(c.id) AS nb_courses
+        FROM circuit ci
+        LEFT JOIN course c ON c.circuit_id = ci.id
+        GROUP BY ci.id, ci.nom, ci.ville, ci.pays, ci.longueur_km
+        ORDER BY ci.nom""")
+    return render_template("admin/circuits.html", circuits=lignes)
+
+
+def lire_formulaire_circuit():
+    valeurs = {}
+    for champ, nom in (("nom", "Nom"), ("ville", "Ville"), ("pays", "Pays")):
+        valeurs[champ] = request.form.get(champ, "").strip()
+        if not valeurs[champ] or len(valeurs[champ]) > TAILLES_CIRCUIT[champ]:
+            raise ValueError(f"{nom} : entre 1 et {TAILLES_CIRCUIT[champ]} caractères.")
+    texte = request.form.get("longueur_km", "").strip().replace(",", ".")
+    if texte and not re.fullmatch(r"[0-9]{1,2}([.][0-9]{1,3})?", texte):
+        raise ValueError("Longueur : écris par exemple 5,412, ou laisse vide si elle est inconnue.")
+    valeurs["longueur_km"] = Decimal(texte) if texte else None
+    if valeurs["longueur_km"] == 0:
+        raise ValueError("Longueur : elle doit être supérieure à zéro.")
+    return valeurs
+
+
+@bp.route("/circuit/ajouter", methods=["GET", "POST"], defaults={"circuit_id": None})
+@bp.route("/circuit/<int:circuit_id>/modifier", methods=["GET", "POST"])
+def formulaire_circuit(circuit_id):
+    cnx = get_bd()
+    circuit = None
+    if circuit_id:
+        circuit = lire_une(cnx, "SELECT * FROM circuit WHERE id = %s", (circuit_id,)) or abort(404)
+    if request.method == "POST":
+        try:
+            valeurs = lire_formulaire_circuit()
+            champs = (valeurs["nom"], valeurs["ville"], valeurs["pays"])
+            # La table n'a pas de contrainte UNIQUE sur ces trois colonnes.
+            double = lire_une(cnx, "SELECT id FROM circuit WHERE nom = %s AND ville = %s AND pays = %s",
+                              champs)
+            if double and double["id"] != circuit_id:
+                raise ValueError("Ce circuit existe déjà.")
+            if circuit_id:
+                executer(cnx, "UPDATE circuit SET nom = %s, ville = %s, pays = %s, longueur_km = %s "
+                              "WHERE id = %s", champs + (valeurs["longueur_km"], circuit_id))
+            else:
+                executer(cnx, "INSERT INTO circuit (nom, ville, pays, longueur_km) "
+                              "VALUES (%s, %s, %s, %s)", champs + (valeurs["longueur_km"],))
+            cnx.commit()
+            flash("Circuit enregistré.", "succes")
+            return redirect(url_for("admin.circuits"))
+        except ValueError as erreur:
+            cnx.rollback()
+            flash(str(erreur), "erreur")
+        circuit = request.form  # on réaffiche ce qui a été saisi
+    return render_template("admin/circuit.html", circuit=circuit, circuit_id=circuit_id,
+                           tailles=TAILLES_CIRCUIT)
+
+
+# --- Contrôle des données --------------------------------------------------
+
+@bp.get("/course/<int:course_id>/controles")
+def controles(course_id):
+    course = lire_course(course_id)
+    resultats = controler(get_bd(), course_id)
+    resultats.sort(key=lambda c: not c["anomalies"])  # ceux qui ont trouvé quelque chose d'abord
+    return render_template("admin/controles.html", course=course, controles=resultats)
+
+
 # --- Import CSV ------------------------------------------------------------
 
 @bp.route("/importer", methods=["GET", "POST"])
@@ -131,7 +205,7 @@ def importer():
             try:
                 course_id = importer_course(get_bd(), {nom: f.read() for nom, f in fichiers.items()})
                 flash("Course importée.", "succes")
-                return redirect(url_for("public.detail_course", course_id=course_id))
+                return redirect(url_for("admin.controles", course_id=course_id))
             except ErreurImport as erreur:
                 flash(f"Import annulé, rien n'a été enregistré. {erreur}", "erreur")
     return render_template("admin/importer.html", colonnes=COLONNES)

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titre %}Contrôle des données{% endblock %}
+{% block contenu %}
+<h1>Contrôle des données</h1>
+<p class="discret">{{ course.nom }} {{ course.annee }}</p>
+<p><a href="{{ url_for('public.detail_course', course_id=course.id) }}">Voir la course</a> ·
+   <a href="{{ url_for('admin.tours', course_id=course.id) }}">Corriger un tour</a> ·
+   <a href="{{ url_for('admin.tableau') }}">Retour à l'administration</a></p>
+<p class="note">Chaque contrôle est une requête SQL qui cherche une anomalie. Si un contrôle bloquant en trouve une
+pendant un import, tout est annulé. Les autres anomalies sont seulement signalées ici.</p>
+<div class="tableau"><table>
+  <thead><tr><th>Contrôle</th><th>Bloque l'import</th><th>Résultat</th></tr></thead>
+  <tbody>
+  {% for c in controles %}
+    <tr>
+      <td>{{ c.titre }}</td>
+      <td>{{ 'Oui' if c.gravite == 'erreur' else 'Non' }}</td>
+      <td>{% if not c.anomalies %}Rien à signaler{% else %}
+        <details open><summary>Anomalies : {{ c.anomalies|length }}</summary>
+          {% for a in c.anomalies[:20] %}<div>{% if a.code %}<strong>{{ a.code }}</strong> : {% endif %}{{ a.detail }}</div>{% endfor %}
+          {% if c.anomalies|length > 20 %}<div class="discret">Seules les 20 premières sont affichées.</div>{% endif %}
+        </details>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

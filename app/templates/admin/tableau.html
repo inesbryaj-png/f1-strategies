@@ -3,7 +3,8 @@
 {% block contenu %}
 <h1>Administration</h1>
 <p><a class="bouton" href="{{ url_for('admin.formulaire_course') }}">Ajouter une course</a>
-   <a class="bouton" href="{{ url_for('admin.importer') }}">Importer des CSV</a></p>
+   <a class="bouton" href="{{ url_for('admin.importer') }}">Importer des CSV</a>
+   <a class="bouton" href="{{ url_for('admin.circuits') }}">Circuits</a></p>
 <div class="tableau"><table>
   <thead><tr><th>Date</th><th>Course</th><th>Actions</th></tr></thead>
   <tbody>
@@ -14,6 +15,7 @@
       <td class="actions">
         <a href="{{ url_for('admin.formulaire_course', course_id=c.id) }}">Modifier</a>
         <a href="{{ url_for('admin.tours', course_id=c.id) }}">Corriger un tour</a>
+        <a href="{{ url_for('admin.controles', course_id=c.id) }}">Contrôler</a>
         <a class="danger" href="{{ url_for('admin.supprimer_course', course_id=c.id) }}">Supprimer</a>
       </td>
     </tr>

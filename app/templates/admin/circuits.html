@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre %}Circuits{% endblock %}
+{% block contenu %}
+<h1>Circuits</h1>
+<p><a class="bouton" href="{{ url_for('admin.formulaire_circuit') }}">Ajouter un circuit</a>
+   <a href="{{ url_for('admin.tableau') }}">Retour à l'administration</a></p>
+<div class="tableau"><table>
+  <thead><tr><th>Circuit</th><th>Ville</th><th>Pays</th><th class="nombre">Longueur</th><th class="nombre">Courses</th><th></th></tr></thead>
+  <tbody>
+  {% for c in circuits %}
+    <tr>
+      <td>{{ c.nom }}</td>
+      <td>{{ c.ville }}</td>
+      <td>{{ c.pays }}</td>
+      <td class="nombre">{% if c.longueur_km is none %}Inconnue{% else %}{{ c.longueur_km|string|replace('.', ',') }} km{% endif %}</td>
+      <td class="nombre">{{ c.nb_courses }}</td>
+      <td><a href="{{ url_for('admin.formulaire_circuit', circuit_id=c.id) }}">Modifier</a></td>
+    </tr>
+  {% else %}<tr><td colspan="6">Aucun circuit.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}
