@@ -7,6 +7,8 @@
 {% if not resultats %}
 <p>Les données de cette course n'ont pas encore été importées.</p>
 {% else %}
+{% if not pneus %}<p class="note">Pour cette course, nous avons seulement les résultats :
+pas les temps au tour, les pneus ni les arrêts.</p>{% else %}
 <p><a href="{{ url_for('public.comparaison', course=course.id) }}">Comparer deux pilotes</a> ·
    <a href="{{ url_for('public.statistiques', course=course.id) }}">Voir les statistiques</a></p>
 
@@ -34,6 +36,7 @@
   </tbody>
 </table></div>
 <p class="discret">Le chiffre indique le nombre de tours du relais.</p>
+{% endif %}
 
 <h2>Résultats</h2>
 <div class="tableau"><table>
@@ -51,6 +54,7 @@
   </tbody>
 </table></div>
 
+{% if pneus %}
 <h2>Arrêts aux stands</h2>
 {% include "note_arrets.html" %}
 {% if arrets %}
@@ -68,5 +72,6 @@
   </tbody>
 </table></div>
 {% else %}<p>Aucun arrêt enregistré.</p>{% endif %}
+{% endif %}
 {% endif %}
 {% endblock %}

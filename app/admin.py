@@ -11,7 +11,7 @@ from app.bd import executer, lire, lire_une
 from app.controles import controler
 from app.formats import temps
 from app.importation import COLONNES, ErreurImport, creer_saison_si_absente, importer_course
-from app.public import lire_course, liste_courses
+from app.public import choisir_saison, lire_course, liste_courses
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -41,7 +41,8 @@ def lire_entier(champ, nom, mini, maxi, obligatoire=True):
 
 @bp.get("/")
 def tableau():
-    return render_template("admin/tableau.html", courses=liste_courses())
+    annees, annee = choisir_saison()
+    return render_template("admin/tableau.html", courses=liste_courses(annee), annees=annees, annee=annee)
 
 
 # --- Courses ---------------------------------------------------------------
@@ -90,7 +91,7 @@ def formulaire_course(course_id):
                               "VALUES (%s, %s, %s, %s, %s, %s)", champs)
             cnx.commit()
             flash("Course enregistrée.", "succes")
-            return redirect(url_for("admin.tableau"))
+            return redirect(url_for("admin.tableau", annee=valeurs["annee"]))
         except ValueError as erreur:
             cnx.rollback()
             flash(str(erreur), "erreur")
@@ -112,7 +113,7 @@ def supprimer_course(course_id):
         executer(get_bd(), "DELETE FROM course WHERE id = %s", (course_id,))
         get_bd().commit()
         flash(f"« {course['nom']} {course['annee']} » est supprimée.", "succes")
-        return redirect(url_for("admin.tableau"))
+        return redirect(url_for("admin.tableau", annee=course["annee"]))
     total = lire_une(get_bd(), """
         SELECT COUNT(DISTINCT p.id) AS participations, COUNT(t.numero) AS tours
         FROM participation p

@@ -1,8 +1,6 @@
 {% extends "base.html" %}
 {% block titre %}Courses{% endblock %}
-{% block contenu %}
-<h1>Courses</h1>
-{% if courses %}
+{% macro tableau(courses) %}
 <div class="tableau"><table>
   <thead><tr><th>Date</th><th>Course</th><th>Circuit</th><th class="nombre">Manche</th><th class="nombre">Tours</th></tr></thead>
   <tbody>
@@ -17,6 +15,18 @@
   {% endfor %}
   </tbody>
 </table></div>
+{% endmacro %}
+{% block contenu %}
+<h1>Courses</h1>
+{% if courses %}
+{% if analysees %}
+<h2>Courses avec analyse des stratégies</h2>
+<p class="discret">Temps au tour, pneus et arrêts aux stands.</p>
+{{ tableau(analysees) }}
+{% endif %}
+<h2>Résultats par saison</h2>
+{% include "choix_saison.html" %}
+{{ tableau(courses) }}
 {% else %}
 <p>Aucune course pour l'instant. Un administrateur peut en importer une.</p>
 {% endif %}

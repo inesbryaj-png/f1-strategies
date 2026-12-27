@@ -1,0 +1,7 @@
+<form class="filtres" method="get">
+  <label>Saison
+    <select name="annee" onchange="this.form.submit()">
+      {% for a in annees %}<option {{ 'selected' if a == annee }}>{{ a }}</option>{% endfor %}
+    </select></label>
+  <noscript><button>Afficher</button></noscript>
+</form>

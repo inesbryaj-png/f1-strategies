@@ -8,13 +8,26 @@ from app.formats import PNEUS
 bp = Blueprint("public", __name__)
 
 
-def liste_courses():
+def liste_courses(annee=None, avec_tours=False):
+    """Courses d'une saison (ou toutes). a_des_tours vaut 0 si on a seulement les résultats."""
     return lire(get_bd(), """
-        SELECT c.id, c.annee, c.manche, c.nom, c.date_course, c.nb_tours,
-               ci.nom AS circuit, ci.ville, ci.pays
-        FROM course c
-        JOIN circuit ci ON ci.id = c.circuit_id
-        ORDER BY c.date_course DESC""")
+        SELECT * FROM (
+            SELECT c.id, c.annee, c.manche, c.nom, c.date_course, c.nb_tours,
+                   ci.nom AS circuit, ci.ville, ci.pays,
+                   EXISTS (SELECT 1 FROM participation p JOIN tour t ON t.participation_id = p.id
+                           WHERE p.course_id = c.id) AS a_des_tours
+            FROM course c
+            JOIN circuit ci ON ci.id = c.circuit_id
+        ) AS liste
+        WHERE (%s IS NULL OR annee = %s) AND (a_des_tours OR NOT %s)
+        ORDER BY date_course DESC""", (annee, annee, avec_tours))
+
+
+def choisir_saison():
+    """Renvoie les saisons qui ont des courses, et celle de l'adresse (?annee=...) ou la dernière."""
+    annees = [s["annee"] for s in lire(get_bd(), "SELECT DISTINCT annee FROM course ORDER BY annee DESC")]
+    annee = request.args.get("annee", type=int)
+    return annees, annee if annee in annees else (annees[0] if annees else None)
 
 
 def lire_course(course_id):
@@ -30,13 +43,18 @@ def lire_course(course_id):
 def course_choisie(courses):
     """Course demandée dans l'adresse (?course=...), sinon la plus récente."""
     if "course" in request.args:
-        return lire_course(request.args.get("course", type=int))
+        course = lire_course(request.args.get("course", type=int))
+        if course["id"] not in [c["id"] for c in courses]:
+            courses.append(course)  # course sans tours : on l'ajoute au menu
+        return course
     return courses[0] if courses else None
 
 
 @bp.get("/")
 def accueil():
-    return render_template("accueil.html", courses=liste_courses())
+    annees, annee = choisir_saison()
+    return render_template("accueil.html", analysees=liste_courses(avec_tours=True),
+                           courses=liste_courses(annee), annees=annees, annee=annee)
 
 
 @bp.get("/course/<int:course_id>")
@@ -78,7 +96,7 @@ def detail_course(course_id):
 
 @bp.get("/comparaison")
 def comparaison():
-    courses = liste_courses()
+    courses = liste_courses(avec_tours=True)
     course = course_choisie(courses)
     pilotes, choisis, tours, message = [], [], [], None
     if course:
@@ -109,7 +127,7 @@ def comparaison():
 
 @bp.get("/statistiques")
 def statistiques():
-    courses = liste_courses()
+    courses = liste_courses(avec_tours=True)
     course = course_choisie(courses)
     arrets, exclus, pneus, places = [], None, [], []
     if course:
