@@ -1,4 +1,4 @@
-# Stratégies F1
+# F1Hub
 
 Application web d'analyse des stratégies de course en Formule 1 : temps au tour, pneus et arrêts aux stands.
 Projet du module « Fondamentaux des Bases de Données ».
@@ -92,7 +92,7 @@ app/
   public.py       accueil, course, comparaison, statistiques
   connexion.py    connexion et déconnexion
   admin.py        administration
-  formats.py      affichage des temps, écarts et pneus en français
+  formats.py      affichage des temps, des écarts et des noms de pneus
   templates/, static/
 tests/          test_base (SQL), test_import (transaction), test_controles, test_resultats,
                 test_web (pages et sécurité)

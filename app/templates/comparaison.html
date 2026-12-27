@@ -39,5 +39,5 @@
 <script id="donnees" type="application/json">{{ {'tours': tours, 'codes': [choisis[0].code, choisis[1].code]}|tojson }}</script>
 <script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='graphiques.js') }}"></script>
-<script>graphiquesComparaison();</script>
+<script>afficher(graphiquesComparaison);</script>
 {% endif %}{% endblock %}

@@ -3,34 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titre %}{% endblock %} – Stratégies F1</title>
+  <title>{% block titre %}{% endblock %} – F1Hub</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </head>
 <body>
+{% macro lien(page, texte) %}<a href="{{ url_for(page) }}" {{ 'aria-current=page' if request.endpoint == page }}>{{ texte }}</a>{% endmacro %}
 <header>
   <nav>
-    <a class="marque" href="{{ url_for('public.accueil') }}">Stratégies F1</a>
-    <a href="{{ url_for('public.accueil') }}">Courses</a>
-    <a href="{{ url_for('public.comparaison') }}">Comparaison</a>
-    <a href="{{ url_for('public.statistiques') }}">Statistiques</a>
+    <a class="marque" href="{{ url_for('public.accueil') }}"><b>F1</b>Hub</a>
+    {{ lien('public.accueil', 'Courses') }}
+    {{ lien('public.comparaison', 'Comparaison') }}
+    {{ lien('public.statistiques', 'Statistiques') }}
     <span class="espace"></span>
+    <button id="theme" class="theme" type="button" hidden>
+      <svg class="lune" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      <svg class="soleil" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+    </button>
     {% if g.utilisateur %}
-      {% if g.utilisateur.role == 'admin' %}<a href="{{ url_for('admin.tableau') }}">Administration</a>{% endif %}
+      {% if g.utilisateur.role == 'admin' %}{{ lien('admin.tableau', 'Administration') }}{% endif %}
       <form method="post" action="{{ url_for('connexion.deconnecter') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="lien">Se déconnecter</button>
       </form>
     {% else %}
-      <a href="{{ url_for('connexion.connecter') }}">Se connecter</a>
+      <a class="bouton" href="{{ url_for('connexion.connecter') }}">Se connecter</a>
     {% endif %}
   </nav>
 </header>
+{% block entete %}{% endblock %}
+<div class="vibreur"></div>
 <main>
   {% for categorie, message in get_flashed_messages(with_categories=true) %}
     <p class="message {{ categorie }}" role="status">{{ message }}</p>
   {% endfor %}
   {% block contenu %}{% endblock %}
 </main>
+<footer>Données : FastF1 et Jolpica. Projet réalisé par Ines Bryaj, Yassine Elaissaoui et Mohamed Amine El Hachmi.</footer>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -50,16 +50,8 @@ def course_choisie(courses):
     return courses[0] if courses else None
 
 
-@bp.get("/")
-def accueil():
-    annees, annee = choisir_saison()
-    return render_template("accueil.html", analysees=liste_courses(avec_tours=True),
-                           courses=liste_courses(annee), annees=annees, annee=annee)
-
-
-@bp.get("/course/<int:course_id>")
-def detail_course(course_id):
-    course = lire_course(course_id)
+def lire_resultats(course_id):
+    """Résultats d'une course dans l'ordre d'arrivée, avec les relais de chaque pilote."""
     # Cette requête utilise l'index idx_participation_arrivee.
     resultats = lire(get_bd(), """
         SELECT p.id, p.position_depart, p.position_arrivee, p.statut,
@@ -80,6 +72,30 @@ def detail_course(course_id):
         ORDER BY r.participation_id, r.numero""", (course_id,))
     for resultat in resultats:
         resultat["relais"] = [r for r in relais if r["participation_id"] == resultat["id"]]
+    return resultats
+
+
+def pneus_utilises(resultats):
+    """Types de pneus présents dans ces résultats, du plus tendre au plus dur."""
+    return [p for p in PNEUS if any(r["pneu"] == p for pilote in resultats for r in pilote["relais"])]
+
+
+@bp.get("/")
+def accueil():
+    annees, annee = choisir_saison()
+    analysees = liste_courses(avec_tours=True)
+    # En haut de la page : les pneus des cinq premiers de la dernière course analysée.
+    premiers = lire_resultats(analysees[0]["id"])[:5] if analysees else []
+    total = lire_une(get_bd(), "SELECT COUNT(*) AS n FROM course")["n"]
+    return render_template("accueil.html", analysees=analysees, premiers=premiers, total=total,
+                           pneus=pneus_utilises(premiers),
+                           courses=liste_courses(annee), annees=annees, annee=annee)
+
+
+@bp.get("/course/<int:course_id>")
+def detail_course(course_id):
+    course = lire_course(course_id)
+    resultats = lire_resultats(course_id)
 
     arrets = lire(get_bd(), """
         SELECT pi.code, pi.prenom, pi.nom, e.nom AS ecurie, a.numero_tour, a.duree_ms
@@ -89,7 +105,7 @@ def detail_course(course_id):
         JOIN ecurie e        ON e.id = p.ecurie_id
         WHERE p.course_id = %s
         ORDER BY a.numero_tour, pi.code""", (course_id,))
-    pneus = [p for p in PNEUS if any(r["pneu"] == p for r in relais)]
+    pneus = pneus_utilises(resultats)
     return render_template("course.html", course=course, resultats=resultats,
                            arrets=arrets, pneus=pneus)
 

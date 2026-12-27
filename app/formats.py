@@ -1,7 +1,8 @@
 """Affichage des valeurs en français dans les templates."""
 
-PNEUS = {"SOFT": "Tendre", "MEDIUM": "Médium", "HARD": "Dur",
-         "INTERMEDIATE": "Intermédiaire", "WET": "Pluie"}
+# Les noms utilisés en F1 : leur première lettre (S, M, H, I, W) est celle affichée sur les pneus.
+PNEUS = {"SOFT": "Soft", "MEDIUM": "Medium", "HARD": "Hard",
+         "INTERMEDIATE": "Intermediate", "WET": "Wet"}
 STATUTS = {"Finished": "Arrivé", "Lapped": "Arrivé, avec au moins un tour de retard",
            "Retired": "Abandon", "Disqualified": "Disqualifié", "Did not start": "Non partant",
            "Withdrew": "Forfait", "Excluded": "Exclu", "Illness": "Pilote malade",

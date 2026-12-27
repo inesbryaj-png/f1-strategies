@@ -16,13 +16,47 @@
   </tbody>
 </table></div>
 {% endmacro %}
+{% block entete %}
+{% from "pneu.html" import legende %}
+<section class="depart"><div class="depart-grille">
+  <div>
+    {% if annees %}<p class="etiquette"><b>{{ total }} courses</b> de {{ annees[-1] }} à {{ annees[0] }}</p>{% endif %}
+    <h1>Une course se gagne aussi dans les <em>stands</em></h1>
+    <p class="intro">Temps au tour, choix des pneus et arrêts : compare les pilotes et comprends leur stratégie.</p>
+    <p class="boutons"><a class="bouton" href="{{ url_for('public.comparaison') }}">Comparer deux pilotes</a>
+      <a class="bouton clair" href="{{ url_for('public.statistiques') }}">Voir les statistiques</a></p>
+  </div>
+  {% if premiers %}
+  {% set course = analysees[0] %}
+  <a class="strategie" href="{{ url_for('public.detail_course', course_id=course.id) }}">
+    <strong>{{ course.nom }} {{ course.annee }}</strong>
+    <span class="discret">Les pneus des cinq premiers, sur {{ course.nb_tours }} tours</span>
+    {% for r in premiers %}
+    <span class="ligne"><span class="place">{{ r.position_arrivee }}</span><span class="code">{{ r.code }}</span>
+      <span class="piste">{% for s in r.relais %}{% set tours = s.tour_fin - s.tour_debut + 1 %}
+        <span class="segment pneu-{{ s.pneu|lower }}" style="width: {{ 100 * tours / course.nb_tours }}%"
+              title="{{ s.pneu|pneu }} : {{ tours }} tours">{% if tours > 4 %}{{ (s.pneu|pneu)[0] }} {{ tours }}{% endif %}</span>{% endfor %}</span></span>
+    {% endfor %}
+    <span class="discret">Le chiffre est le nombre de tours.</span>
+    {{ legende(pneus) }}
+  </a>
+  {% endif %}
+</div></section>
+{% endblock %}
 {% block contenu %}
-<h1>Courses</h1>
 {% if courses %}
 {% if analysees %}
 <h2>Courses avec analyse des stratégies</h2>
-<p class="discret">Temps au tour, pneus et arrêts aux stands.</p>
-{{ tableau(analysees) }}
+<div class="cartes">
+  {% for c in analysees %}
+  <a class="carte" href="{{ url_for('public.detail_course', course_id=c.id) }}">
+    <span class="discret">{{ c.date_course|jour }}</span>
+    <strong>{{ c.nom }} {{ c.annee }}</strong>
+    <span>{{ c.circuit }}, {{ c.pays }}</span>
+    <span class="discret">{{ c.nb_tours }} tours</span>
+  </a>
+  {% endfor %}
+</div>
 {% endif %}
 <h2>Résultats par saison</h2>
 {% include "choix_saison.html" %}

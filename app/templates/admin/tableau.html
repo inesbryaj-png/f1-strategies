@@ -2,9 +2,9 @@
 {% block titre %}Administration{% endblock %}
 {% block contenu %}
 <h1>Administration</h1>
-<p><a class="bouton" href="{{ url_for('admin.formulaire_course') }}">Ajouter une course</a>
-   <a class="bouton" href="{{ url_for('admin.importer') }}">Importer des CSV</a>
-   <a class="bouton" href="{{ url_for('admin.circuits') }}">Circuits</a></p>
+<p class="boutons"><a class="bouton" href="{{ url_for('admin.formulaire_course') }}">Ajouter une course</a>
+   <a class="bouton clair" href="{{ url_for('admin.importer') }}">Importer des CSV</a>
+   <a class="bouton clair" href="{{ url_for('admin.circuits') }}">Circuits</a></p>
 {% include "choix_saison.html" %}
 <div class="tableau"><table>
   <thead><tr><th>Date</th><th>Course</th><th>Actions</th></tr></thead>

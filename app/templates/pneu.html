@@ -1,0 +1,10 @@
+{# Dessin d'un pneu : la couleur de la bande et la lettre changent selon le type. #}
+{% macro dessin(pneu) %}<svg class="pneu trace-{{ pneu|lower }}" viewBox="0 0 48 48" aria-hidden="true">
+  <circle class="gomme" cx="24" cy="24" r="23"/>
+  <path class="bande" d="M9 14.5a17.8 17.8 0 0 1 30 0M9 33.5a17.8 17.8 0 0 0 30 0"/>
+  <circle class="jante" cx="24" cy="24" r="11.5"/>
+  <text x="24" y="29.5">{{ (pneu|pneu)[0] }}</text>
+</svg>{% endmacro %}
+{% macro legende(pneus) %}<p class="legende">
+  {% for p in pneus %}<span>{{ dessin(p) }}{{ p|pneu }}</span>{% endfor %}
+</p>{% endmacro %}

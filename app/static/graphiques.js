@@ -1,13 +1,28 @@
 // Graphiques Chart.js. Les données viennent de la balise <script id="donnees">.
-const PILOTES = ["#257de0", "#f47230"];
-const PNEUS = { SOFT: "#c9302c", MEDIUM: "#f2a600", HARD: "#6b7280", INTERMEDIATE: "#008a17", WET: "#257de0" };
+// Les couleurs viennent de style.css : elles changent avec le mode clair ou sombre.
+const couleur = (nom) => getComputedStyle(document.documentElement).getPropertyValue(`--${nom}`).trim();
+let PILOTES, PNEUS;
+function lireCouleurs() {
+  PILOTES = [couleur("pilote1"), couleur("pilote2")];
+  PNEUS = { SOFT: couleur("soft"), MEDIUM: couleur("medium"), HARD: couleur("hard-trait"),
+            INTERMEDIATE: couleur("inter"), WET: couleur("wet") };
+  Chart.defaults.color = couleur("discret");
+}
 const FORMES = { SOFT: "circle", MEDIUM: "triangle", HARD: "rect", INTERMEDIATE: "rectRot", WET: "star" };
 
 const lireDonnees = () => JSON.parse(document.getElementById("donnees").textContent);
 const dessiner = (id, config) => {
   const zone = document.getElementById(id);
-  if (zone) new Chart(zone, config);
+  if (!zone) return;
+  Chart.getChart(zone)?.destroy();
+  new Chart(zone, config);
 };
+// Dessine les graphiques, puis les redessine à chaque changement de mode.
+function afficher(graphiques) {
+  const tout = () => { lireCouleurs(); graphiques(); };
+  tout();
+  document.addEventListener("theme", tout);
+}
 
 // 97284 -> 1:37.284
 function temps(ms) {
@@ -18,11 +33,10 @@ function temps(ms) {
 const nombre = (n, decimales) => n.toLocaleString("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
 
 Chart.defaults.font.family = 'system-ui, "Segoe UI", sans-serif';
-Chart.defaults.color = "#5c6066";
 Chart.defaults.maintainAspectRatio = false;
 Chart.defaults.animation = false;
 
-const axe = (titre, plus = {}) => ({ title: { display: true, text: titre }, grid: { color: "#eceef0" }, ...plus });
+const axe = (titre, plus = {}) => ({ title: { display: true, text: titre }, grid: { color: couleur("trait") }, ...plus });
 const axeTemps = (titre) => axe(titre, { ticks: { callback: (v) => temps(v).slice(0, -2) } });
 
 function graphiquesComparaison() {
@@ -79,7 +93,7 @@ function graphiquesStatistiques() {
     type: "bar",
     data: {
       labels: arrets.map((a) => a.ecurie),
-      datasets: [{ data: arrets.map((a) => a.duree_moyenne_ms / 1000), backgroundColor: "#257de0", borderRadius: 4, maxBarThickness: 20 }],
+      datasets: [{ data: arrets.map((a) => a.duree_moyenne_ms / 1000), backgroundColor: PILOTES[0], borderRadius: 4, maxBarThickness: 20 }],
     },
     options: {
       indexAxis: "y",
