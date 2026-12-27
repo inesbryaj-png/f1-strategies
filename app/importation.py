@@ -1,6 +1,7 @@
 """Import d'une course depuis cinq CSV, dans une seule transaction.
 
 Utilisé par scripts/importer_csv.py et par la page d'administration.
+scripts/importer_resultats.py utilise la même transaction, pour des courses sans tours.
 Réimporter une course remplace ses données : il n'y a jamais de doublon.
 """
 import csv
@@ -27,15 +28,16 @@ class ErreurImport(Exception):
     """Erreur avec un message que l'on peut montrer à l'utilisateur."""
 
 
-def lire_csv(nom, contenu):
+def lire_csv(nom, contenu, colonnes=None):
     """Lit un CSV (octets) et vérifie ses colonnes. Une case vide devient None."""
+    colonnes = colonnes or COLONNES[nom]
     try:
         texte = contenu.decode("utf-8-sig")
         lecteur = csv.DictReader(io.StringIO(texte), strict=True)
-        absentes = [c for c in COLONNES[nom] if c not in (lecteur.fieldnames or [])]
+        absentes = [c for c in colonnes if c not in (lecteur.fieldnames or [])]
         if absentes:
             raise ErreurImport(f"{nom}.csv : colonnes absentes : {', '.join(absentes)}.")
-        return [{c: (ligne[c] or "").strip() or None for c in COLONNES[nom]} for ligne in lecteur]
+        return [{c: (ligne[c] or "").strip() or None for c in colonnes} for ligne in lecteur]
     except (UnicodeDecodeError, csv.Error):
         raise ErreurImport(f"{nom}.csv n'est pas un fichier CSV en UTF-8.") from None
 
@@ -132,17 +134,19 @@ def verifier_import(cnx, course_id):
 
 
 def importer_course(cnx, fichiers):
-    """Importe une course. fichiers : {"course": octets, "tours": octets, ...}
+    """Importe une course depuis ses cinq CSV : {"course": octets, "tours": octets, ...}"""
+    donnees = {nom: lire_csv(nom, fichiers[nom]) for nom in COLONNES}
+    if len(donnees["course"]) != 1:
+        raise ErreurImport("course.csv doit contenir exactement une course.")
+    for nom in ("participations", "tours"):
+        if not donnees[nom]:
+            raise ErreurImport(f"{nom}.csv est vide.")
+    return enregistrer_import(cnx, donnees)
 
-    Tout réussit (COMMIT) ou rien n'est enregistré (ROLLBACK).
-    """
+
+def enregistrer_import(cnx, donnees):
+    """Enregistre une course déjà lue : tout réussit (COMMIT) ou rien n'est enregistré (ROLLBACK)."""
     try:
-        donnees = {nom: lire_csv(nom, fichiers[nom]) for nom in COLONNES}
-        if len(donnees["course"]) != 1:
-            raise ErreurImport("course.csv doit contenir exactement une course.")
-        if not donnees["participations"]:
-            raise ErreurImport("participations.csv est vide.")
-
         course_id = enregistrer_course(cnx, donnees["course"][0])
         ids = {ligne["code"]: enregistrer_participation(cnx, course_id, ligne)
                for ligne in donnees["participations"]}

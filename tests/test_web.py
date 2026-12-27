@@ -90,6 +90,30 @@ def test_import_puis_pages_publiques(admin, connexion, fichiers_csv):
         assert admin.get(adresse).status_code == 200
 
 
+def test_course_avec_resultats_seulement(admin, connexion, fichiers_csv):
+    from app.importation import enregistrer_import, lire_csv
+    donnees = {nom: lire_csv(nom, fichiers_csv[nom]) for nom in ("course", "participations")}
+    course_id = enregistrer_import(connexion, {**donnees, "tours": [], "relais": [], "arrets": []})
+
+    accueil = admin.get("/?annee=1950").text
+    assert "Course CSV 1950" in accueil and "analyse des stratégies" not in accueil
+    page = admin.get(f"/course/{course_id}").text
+    assert "seulement les résultats" in page and "Abandon" in page
+    assert "Relais de pneus" not in page and "Arrêts aux stands" not in page
+    # Absente des menus, sauf si on la demande dans l'adresse.
+    assert "Course CSV" not in admin.get("/comparaison").text
+    for adresse in ("/comparaison", "/statistiques"):
+        assert "Course CSV" in admin.get(f"{adresse}?course={course_id}").text
+    tableau = admin.get("/admin/?annee=1950").text
+    assert "Course CSV 1950" in tableau and "Corriger un tour" not in tableau
+
+
+def test_saison_inconnue(admin, connexion, fichiers_csv):
+    importer(admin, fichiers_csv)
+    for adresse in ("/?annee=1800", "/?annee=abc", "/admin/?annee=1800"):
+        assert "Course CSV 1950" in admin.get(adresse).text   # on affiche la dernière saison
+
+
 def test_import_refuse_avec_message(admin, connexion, fichiers_csv):
     fichiers_csv["tours"] += b"YY1,99,90000,1,1\n"
     reponse = importer(admin, fichiers_csv)
@@ -99,7 +123,7 @@ def test_import_refuse_avec_message(admin, connexion, fichiers_csv):
 def test_page_des_controles(admin, connexion, fichiers_csv):
     page = importer(admin, fichiers_csv).text   # après l'import, on arrive sur les contrôles
     assert "Contrôle des données" in page and "2 tours enregistrés sur 3" in page
-    assert page.count("Rien à signaler") == 11
+    assert page.count("Rien à signaler") == 12
     assert admin.get("/admin/course/999999/controles").status_code == 404
 
 

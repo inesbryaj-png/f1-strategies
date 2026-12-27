@@ -23,12 +23,16 @@ HAVING COUNT(*) <> MAX(t.numero);
 
 -- [erreur] Pilote classé sans aucun tour
 -- LEFT JOIN garde les pilotes sans tour : leurs colonnes de tour valent NULL.
+-- EXISTS écarte les courses importées sans aucun tour (résultats seulement).
 SELECT p.course_id, pi.code,
        CONCAT('classé ', p.position_arrivee, 'e, mais aucun tour enregistré') AS detail
 FROM participation p
 JOIN pilote pi   ON pi.id = p.pilote_id
 LEFT JOIN tour t ON t.participation_id = p.id
-WHERE p.position_arrivee IS NOT NULL AND t.numero IS NULL;
+WHERE p.position_arrivee IS NOT NULL AND t.numero IS NULL
+  AND EXISTS (SELECT 1 FROM participation autre
+              JOIN tour ta ON ta.participation_id = autre.id
+              WHERE autre.course_id = p.course_id);
 
 
 -- [erreur] Classement incohérent
@@ -113,6 +117,16 @@ FROM course c
 WHERE NOT EXISTS (SELECT 1 FROM participation p WHERE p.course_id = c.id);
 
 
+-- [avertissement] Résultats sans aucun tour
+-- Normal pour une course de resultats_courses.csv : on ne peut ni comparer deux
+-- pilotes, ni analyser les pneus et les arrêts.
+SELECT p.course_id, NULL AS code, CONCAT(COUNT(DISTINCT p.id), ' pilotes, aucun tour') AS detail
+FROM participation p
+LEFT JOIN tour t ON t.participation_id = p.id
+GROUP BY p.course_id
+HAVING COUNT(t.numero) = 0;
+
+
 -- [avertissement] Vainqueur sans tous ses tours
 -- Le vainqueur fait toute la course : sinon, il manque la fin des tours.
 SELECT c.id AS course_id, pi.code,
@@ -120,7 +134,7 @@ SELECT c.id AS course_id, pi.code,
 FROM course c
 JOIN participation p ON p.course_id = c.id AND p.position_arrivee = 1
 JOIN pilote pi       ON pi.id = p.pilote_id
-LEFT JOIN tour t     ON t.participation_id = p.id
+JOIN tour t          ON t.participation_id = p.id
 GROUP BY c.id, c.nb_tours, p.id, pi.code
 HAVING COUNT(t.numero) <> c.nb_tours;
 

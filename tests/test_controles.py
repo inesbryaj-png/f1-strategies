@@ -35,7 +35,7 @@ def ajouter_pilote(cnx, course, depart=2, arrivee=2, tours=(1, 2, 3), temps=9100
 def test_fichier_sql_bien_lu():
     controles = lire_controles()
     gravites = [c["gravite"] for c in controles]
-    assert (gravites.count("erreur"), gravites.count("avertissement")) == (8, 4)
+    assert (gravites.count("erreur"), gravites.count("avertissement")) == (8, 5)
     assert all(c["sql"].startswith("SELECT") and ";" not in c["sql"] for c in controles)
 
 
@@ -74,6 +74,14 @@ def test_vainqueur_sans_tous_ses_tours(connexion, course):
 def test_course_sans_donnees(connexion, course):
     executer(connexion, "DELETE FROM participation WHERE course_id = %s", (course["course"],))
     assert anomalies(connexion, course["course"]) == {"Course sans données": ["aucun pilote enregistré"]}
+
+
+def test_resultats_sans_tours(connexion, course):
+    """Sans aucun tour dans toute la course, un pilote classé sans tour n'est pas une erreur."""
+    executer(connexion, "DELETE FROM participation WHERE course_id = %s", (course["course"],))
+    executer(connexion, "INSERT INTO participation (course_id, pilote_id, ecurie_id, position_arrivee, statut) "
+                        "VALUES (%s, %s, %s, 1, 'test')", (course["course"], course["pilote1"], course["ecurie"]))
+    assert anomalies(connexion, course["course"]) == {"Résultats sans aucun tour": ["1 pilotes, aucun tour"]}
 
 
 # --- Contrôles pendant l'import --------------------------------------------
