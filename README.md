@@ -3,6 +3,9 @@
 Application web d'analyse des stratégies de course en Formule 1 : temps au tour, pneus et arrêts aux stands.
 Projet du module « Fondamentaux des Bases de Données ».
 
+La base contient **441 courses**, de 2005 à 2026. Toutes ont leurs résultats ; 3 courses de 2024 (Bahreïn, Japon et
+Chine) ont aussi leurs tours, pneus et arrêts, et ce sont elles que l'on peut analyser.
+
 - **Visiteur** : consulte les courses, compare deux pilotes et lit les statistiques, sans compte.
 - **Admin** : ajoute, modifie, importe et supprime des courses, gère les circuits, corrige un tour et contrôle les données.
 
@@ -40,10 +43,14 @@ peut faire échouer l'installation des paquets.
    .venv\Scripts\python scripts\installer_base.py
    ```
 
-4. Importer les trois courses, sans internet :
+4. Importer les trois courses complètes, puis les résultats des 438 autres, sans internet :
 
    ```powershell
    .venv\Scripts\python scripts\importer_csv.py
+   ```
+
+   ```powershell
+   .venv\Scripts\python scripts\importer_resultats.py
    ```
 
 5. Créer le premier admin :
@@ -73,8 +80,11 @@ Les tests utilisent seulement la base `f1_strategie_test`, avec de petites cours
 ```
 sql/            01 tables, 02 vues, 03 procédure, 04 triggers, 05 index, 06 droits
   controles/      requêtes de contrôle des données importées
-scripts/        installer_base, exporter_fastf1, importer_csv, creer_admin
-data/           données nettoyées en CSV, un dossier par course (année_manche)
+scripts/        installer_base, creer_admin,
+                exporter_fastf1 et importer_csv (courses avec tours),
+                exporter_resultats et importer_resultats (courses sans tours)
+data/           données nettoyées en CSV : un dossier par course avec tours (année_manche),
+                et resultats_*.csv pour toutes les autres courses
 app/
   bd.py           connexion à MySQL et requêtes paramétrées
   importation.py  import d'une course dans une transaction
@@ -84,7 +94,8 @@ app/
   admin.py        administration
   formats.py      affichage des temps, écarts et pneus en français
   templates/, static/
-tests/          test_base (SQL), test_import (transaction), test_controles, test_web (pages et sécurité)
+tests/          test_base (SQL), test_import (transaction), test_controles, test_resultats,
+                test_web (pages et sécurité)
 ```
 
 ## Import et contrôle des données
@@ -100,7 +111,7 @@ Une course est importée dans **une seule transaction** (`importer_course` dans 
 Le contrôle se fait avant le `COMMIT` : la connexion de l'import voit déjà ses propres lignes, alors que les autres
 connexions voient encore les anciennes données.
 
-4 autres contrôles donnent un simple avertissement, affiché après l'import et dans Administration > Contrôler.
+5 autres contrôles donnent un simple avertissement, affiché après l'import et dans Administration > Contrôler.
 Pour en ajouter un, il suffit d'écrire la requête dans `sql/controles/controles.sql`, avec son titre au-dessus.
 
 ## MCD
@@ -153,6 +164,21 @@ La grille, le classement et le statut viennent de FastF1, via l'API Jolpica.
 
 **Refaire les CSV** (facultatif, avec internet) : placer `2024_01_all.csv`, `2024_04_all.csv` et `2024_05_all.csv`
 dans `sources_fastf1/`, puis lancer `.venv\Scripts\python scripts\exporter_fastf1.py 1 4 5`.
+
+**Courses sans tours.** Les résultats des 438 autres courses viennent aussi de FastF1, via l'API Jolpica. Pour les
+refaire : `.venv\Scripts\python scripts\exporter_resultats.py 2005 2026` (quelques minutes, car l'API limite le
+nombre de demandes). Le nettoyage corrige huit courses où la source se contredit :
+
+- États-Unis 2023 et Belgique 2024 : trois pilotes disqualifiés avaient une place à l'arrivée ;
+- Australie 2005 : Button (11e) et Sato (14e) manquaient dans le classement ;
+- Italie et Russie 2015 : deux pilotes avaient la même place sur la grille ;
+- manches 6, 9 et 21 de 2026 : un pilote partait 23e alors qu'il y a 22 voitures. Sa place devient `NULL`.
+
+Cinq anciens pilotes ont un code choisi par nous, car la source leur donne le code d'un pilote plus récent :
+Albers (`ALS`), Doornbos (`DOS`), Haryanto (`HRY`), Michael Schumacher (`SCM`) et Vergne (`JEV`).
+
+Les saisons d'avant 2005 ne sont pas dans la base : beaucoup de pilotes n'y ont pas de code à trois lettres, alors
+que `pilote.code` est obligatoire et unique.
 
 **Vérifications.** Les temps de 3 pilotes par course (445 tours) sont identiques à ceux de Jolpica, et la grille et
 le classement sont conformes pour les 60 participations.
