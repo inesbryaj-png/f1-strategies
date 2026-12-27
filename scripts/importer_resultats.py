@@ -9,12 +9,11 @@ from collections import defaultdict
 from pathlib import Path
 
 import mysql.connector
-from dotenv import load_dotenv
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from app.bd import lire, ouvrir_connexion  # noqa: E402
+from app.bd import charger_env, lire, ouvrir_connexion  # noqa: E402
 from app.importation import COLONNES, ErreurImport, enregistrer_import, lire_csv  # noqa: E402
 
 
@@ -47,7 +46,7 @@ def importer_resultats(cnx, resultats):
 
 
 def main():
-    load_dotenv(RACINE / ".env")
+    charger_env()
     try:
         cnx = ouvrir_connexion()
         importees, deja_la, erreurs = importer_resultats(cnx, lire_resultats(RACINE / "data"))

@@ -67,6 +67,19 @@ peut faire échouer l'installation des paquets.
 
 Puis ouvrir http://127.0.0.1:5000.
 
+## Mise en ligne (Railway)
+
+Railway lance `main.py` avec gunicorn. Les valeurs du fichier `.env` sont saisies dans l'onglet *Variables* du service
+(`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SECRET_KEY`), jamais dans git.
+
+Pour remplir la base en ligne depuis son ordinateur, on crée un fichier `.env.railway`, lui aussi ignoré par git, avec
+`DB_USER_HOST=%` et sans `DB_NAME_TEST`. On le choisit pour **ce terminal seulement**, puis on lance les scripts des
+étapes 3 à 5 :
+
+```powershell
+$env:FICHIER_ENV = ".env.railway"
+```
+
 ## Tests
 
 ```powershell
@@ -78,6 +91,7 @@ Les tests utilisent seulement la base `f1_strategie_test`, avec de petites cours
 ## Structure
 
 ```
+main.py         point d'entrée du site en ligne
 sql/            01 tables, 02 vues, 03 procédure, 04 triggers, 05 index, 06 droits
   controles/      requêtes de contrôle des données importées
 scripts/        installer_base, creer_admin,

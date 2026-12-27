@@ -8,18 +8,17 @@ import sys
 from pathlib import Path
 
 import mysql.connector
-from dotenv import load_dotenv
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from app.bd import lire_une, ouvrir_connexion  # noqa: E402
+from app.bd import charger_env, lire_une, ouvrir_connexion  # noqa: E402
 from app.controles import controler  # noqa: E402
 from app.importation import COLONNES, ErreurImport, importer_course  # noqa: E402
 
 
 def main():
-    load_dotenv(RACINE / ".env")
+    charger_env()
     data = RACINE / "data"
     dossiers = [data / nom for nom in sys.argv[1:]] or sorted(d for d in data.iterdir() if d.is_dir())
     try:

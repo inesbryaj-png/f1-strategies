@@ -4,17 +4,16 @@ import sys
 from pathlib import Path
 
 import mysql.connector
-from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from app.bd import executer, ouvrir_connexion  # noqa: E402
+from app.bd import charger_env, executer, ouvrir_connexion  # noqa: E402
 
 
 def main():
-    load_dotenv(RACINE / ".env")
+    charger_env()
     email = input("Adresse e-mail : ").strip().lower()
     if "@" not in email:
         sys.exit("Adresse e-mail invalide.")

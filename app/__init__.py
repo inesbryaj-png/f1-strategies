@@ -1,14 +1,12 @@
 """Création de l'application Flask. Lancement : flask --app app run"""
 import os
-from pathlib import Path
 
 import mysql.connector
-from dotenv import load_dotenv
 from flask import Flask, g, render_template, session
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from app import formats
-from app.bd import lire_une, ouvrir_connexion
+from app.bd import charger_env, lire_une, ouvrir_connexion
 
 csrf = CSRFProtect()
 
@@ -22,7 +20,7 @@ def get_bd():
 
 
 def create_app(base=None):
-    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+    charger_env()
     cle = os.getenv("SECRET_KEY")
     if not cle or cle == "a_remplacer":
         raise RuntimeError("Mets une vraie valeur pour SECRET_KEY dans le fichier .env.")
@@ -32,6 +30,8 @@ def create_app(base=None):
         SECRET_KEY=cle,
         BASE=base or os.environ["DB_NAME"],
         SESSION_COOKIE_SAMESITE="Lax",
+        # En ligne (Railway), le cookie de connexion ne passe que par HTTPS.
+        SESSION_COOKIE_SECURE="RAILWAY_ENVIRONMENT_NAME" in os.environ,
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,  # 5 Mo pour un import
     )
     csrf.init_app(app)  # refuse tout POST sans jeton CSRF valide

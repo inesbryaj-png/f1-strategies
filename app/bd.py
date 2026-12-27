@@ -1,7 +1,17 @@
 """Connexion à MySQL et petites fonctions de lecture."""
 import os
+from pathlib import Path
 
 import mysql.connector
+from dotenv import load_dotenv
+
+
+def charger_env():
+    """Lit le fichier .env, ou un autre fichier si FICHIER_ENV est défini (base en ligne).
+
+    Une variable déjà définie n'est pas remplacée : en ligne, l'hébergeur fournit tout.
+    """
+    load_dotenv(Path(__file__).resolve().parent.parent / os.getenv("FICHIER_ENV", ".env"))
 
 
 def ouvrir_connexion(base=None):
